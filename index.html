@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Stability Analysis Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,700;1,300&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <!-- MathJax for rendering equations -->
+    <script>
+        MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: {
+                fontCache: 'global'
+            },
+            output: 'svg'
+        };
+    </script>
+    <script id="MathJax-script" defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-svg.js"></script>
+    
+    <!-- External Stylesheets -->
+    <link rel="stylesheet" href="style.css">
+    
+    <style>
+        /* Dashboard specific styles */
+        body {
+            display: block; /* override style.css body centering for dashboard */
+            overflow: auto; /* allow scrolling */
+            height: auto;
+            min-height: 100vh;
+            padding: 2rem;
+            background-color: var(--cream); /* lighter background for dashboard */
+        }
+        
+        .dashboard-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .tab-button {
+            padding: 1rem 1.5rem;
+            font-weight: 600;
+            color: var(--dark-olive);
+            background-color: var(--beige);
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab-button:hover {
+            background-color: var(--sage);
+            opacity: 0.8;
+        }
+        
+        .tab-button.active {
+            background-color: white;
+            border-bottom-color: var(--dark-olive);
+        }
+        
+        .plot-section {
+            display: none;
+            padding: 2rem;
+        }
+        
+        .plot-section.active {
+            display: block;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Make sure slider controls adjust nicely */
+        .canvas-container {
+            background-color: #fff;
+        }
+        
+        .slide-content {
+            height: auto; /* override from style.css */
+        }
+    </style>
+
+</head>
+<body>
+
+<div class="dashboard-container">
+    <div class="text-center p-6 bg-[var(--sage)] text-[var(--dark-olive)]">
+        <h1 class="text-3xl font-bold font-merriweather">Digital Control Systems Interactives</h1>
+        <p class="mt-2 text-sm opacity-80">Select a visualization below to explore system stability concepts</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex border-b border-gray-200 shadow-sm" id="tabs">
+        <button class="flex-1 tab-button active" data-target="plot-1">Pole Slider</button>
+        <button class="flex-1 tab-button" data-target="plot-2">Step Response</button>
+        <button class="flex-1 tab-button" data-target="plot-3">Nyquist Plot</button>
+    </div>
+
+    <!-- Interactive: Pole Slider Visualization -->
+    <div id="plot-1" class="plot-section active">
+        <h2 class="text-2xl font-bold mb-4 text-[var(--dark-olive)] font-merriweather">Interactive: Pole Slider Visualization</h2>
+        <div class="slide-content text-sm">
+            <p class="text-base mb-3">Adjust the gain $K$ slider and watch poles move in real-time. Poles inside the unit circle = stable system.</p>
+            <div class="two-col grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="canvas-container rounded-lg p-4 border border-gray-200">
+                    <canvas id="poleSliderCanvas" data-plot="pole-slider" width="420" height="420" class="mx-auto"></canvas>
+                    <div class="canvas-control-group mt-4">
+                        <label class="canvas-label block font-semibold mb-2">Gain K (0 to 5)</label>
+                        <div class="slider-container flex items-center gap-4">
+                            <input type="range" data-slider="K" min="0" max="5" step="0.1" value="2" class="w-full">
+                            <span class="slider-value font-mono font-bold bg-gray-100 px-2 py-1 rounded" id="K-display">2.00</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="pole-info" data-output="pole-info" class="box text-sm bg-[var(--beige)] p-6 rounded-lg text-[var(--dark-olive)] shadow-inner">
+                    <p><strong>K = 2.00</strong> | Poles: 0.700 ± 0.200j</p>
+                    <p>Magnitude: 0.728 | STABLE</p>
+                    <p class="mt-4 text-sm italic border-t border-[var(--sage)] pt-4"><strong>Theory:</strong> Pole magnitude $|p| = \sqrt{\text{real}^2 + \text{imag}^2}$ determines stability. When $|p| < 1$ (inside unit circle), each pole contributes $|p|^k$ decay factor. As K increases, poles move outward; system becomes unstable when $|p| \geq 1$.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive: Step Response Animation -->
+    <div id="plot-2" class="plot-section">
+        <h2 class="text-2xl font-bold mb-4 text-[var(--dark-olive)] font-merriweather">Interactive: Step Response over Time</h2>
+        <div class="slide-content text-sm">
+            <p class="text-base mb-3">See how the unit step response evolves as gain K varies. Faster poles → faster response.</p>
+            <div class="two-col grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="canvas-container rounded-lg p-4 border border-gray-200 flex flex-col">
+                    <label class="canvas-label block font-semibold mb-2">K (Control Gain)</label>
+                    <div class="slider-container flex items-center gap-4 mb-4">
+                        <input type="range" data-slider="step-K" min="0" max="5" step="0.1" value="2" class="w-full">
+                        <span class="slider-value font-mono font-bold bg-gray-100 px-2 py-1 rounded" id="step-K-display">2.00</span>
+                    </div>
+                    <canvas id="stepResponseCanvas" data-plot="step-response" width="420" height="300" class="mx-auto mt-auto"></canvas>
+                </div>
+                <div class="box text-sm bg-[var(--beige)] p-6 rounded-lg text-[var(--dark-olive)] shadow-inner">
+                    <h4 class="font-bold text-lg mb-4 border-b border-[var(--sage)] pb-2">Response Characteristics</h4>
+                    <ul class="space-y-4">
+                        <li><strong>Settling Time:</strong> Time to reach steady-state (±2% band)
+                            <br/>$t_s = -\frac{4 \ln(0.02)}{\ln(r)}$ samples
+                            <br/><span class="text-xs opacity-80 mt-1 block">Lower K → slower settling</span></li>
+                        <li><strong>Overshoot:</strong> Peak response exceeding steady-state
+                            <br/>Related to pole angle: $\theta = \arctan(\text{imag}/\text{real})$
+                            <br/><span class="text-xs opacity-80 mt-1 block">Larger angle → more oscillation</span></li>
+                        <li><strong>Stability:</strong> Exponential decay if $|r| < 1$
+                            <br/><span class="text-xs font-bold text-red-600 mt-1 block">Try increasing K to 2.5+ to see instability!</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive: Nyquist Plot Animation -->
+    <div id="plot-3" class="plot-section">
+        <h2 class="text-2xl font-bold mb-4 text-[var(--dark-olive)] font-merriweather">Interactive: Nyquist Plot - Frequency Response</h2>
+        <div class="slide-content text-sm">
+            <p class="text-base mb-4">Drag the frequency slider to trace the Nyquist curve. Red point = critical point $(-1, 0)$; Green dot = current frequency response.</p>
+            <div class="two-col grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="canvas-container rounded-lg p-4 border border-gray-200">
+                    <label class="canvas-label block font-semibold mb-2">Frequency $\omega$ (0 to π rad/s)</label>
+                    <div class="slider-container flex items-center gap-4 mb-4">
+                        <input type="range" data-slider="omega" min="0" max="3.14159" step="0.1" value="1.5" class="w-full">
+                        <span class="slider-value font-mono font-bold bg-gray-100 px-2 py-1 rounded" id="omega-display">1.50</span>
+                    </div>
+                    <canvas id="nyquistCanvas" data-plot="nyquist" width="400" height="380" class="mx-auto"></canvas>
+                </div>
+                <div class="box text-sm bg-[var(--beige)] p-6 rounded-lg text-[var(--dark-olive)] shadow-inner">
+                    <h4 class="font-bold text-lg mb-3 border-b border-[var(--sage)] pb-2">Nyquist Stability Test</h4>
+                    <p class="mb-3"><strong>Rule:</strong> System is stable if Nyquist curve does not encircle critical point $(-1, 0)$.</p>
+                    <div class="my-4 p-3 bg-[var(--cream)] rounded border border-[var(--sage)]">
+                        <p class="font-bold">Encirclement Count (N) = 0</p>
+                        <p class="mt-1">If $P = 0$ (open-loop stable):</p>
+                        <p class="text-sm italic">→ Closed-loop stable iff $N = 0$</p>
+                    </div>
+                    <p class="mt-4 font-bold border-b border-[var(--sage)] pb-1 mb-2">Frequency Domain Benefits:</p>
+                    <ul class="text-sm space-y-2">
+                        <li class="flex items-start"><span class="mr-2">&bull;</span> Visualizes stability margins (distance from critical point)</li>
+                        <li class="flex items-start"><span class="mr-2">&bull;</span> Shows phase lag/lead across frequency</li>
+                        <li class="flex items-start"><span class="mr-2">&bull;</span> Handles time-delay systems naturally: $e^{-sT_d}$ shows as rotation</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Load Visualization Scripts -->
+<script src="interactive-plots.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        // Tab switching logic
+        const tabs = document.querySelectorAll('.tab-button');
+        const plots = document.querySelectorAll('.plot-section');
+        
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Remove active class from all tabs and sections
+                tabs.forEach(t => t.classList.remove('active'));
+                plots.forEach(p => p.classList.remove('active'));
+                
+                // Add active class to clicked tab and corresponding section
+                tab.classList.add('active');
+                const targetId = tab.getAttribute('data-target');
+                document.getElementById(targetId).classList.add('active');
+                
+                // Trigger MathJax update for newly visible content if needed
+                if(window.MathJax) {
+                    MathJax.typesetPromise();
+                }
+            });
+        });
+
+        // Initialize Plot 1: Pole Slider
+        const poleSliderCanvas = document.getElementById('poleSliderCanvas');
+        if (poleSliderCanvas && window.initPoleSlider) {
+            const slider = document.querySelector('[data-slider="K"]');
+            const outputDiv = document.getElementById('pole-info');
+            const plotObj = window.initPoleSlider(poleSliderCanvas.id, outputDiv ? outputDiv.id : null);
+            
+            if (slider && plotObj) {
+                const K = parseFloat(slider.value);
+                plotObj.update(K);
+                
+                slider.addEventListener('input', (e) => {
+                    const val = parseFloat(e.target.value);
+                    document.getElementById('K-display').textContent = val.toFixed(2);
+                    plotObj.update(val);
+                });
+            }
+        }
+
+        // Initialize Plot 2: Step Response
+        const stepResponseCanvas = document.getElementById('stepResponseCanvas');
+        if (stepResponseCanvas && window.initStepResponse) {
+            const slider = document.querySelector('[data-slider="step-K"]');
+            const plotObj = window.initStepResponse(stepResponseCanvas.id, 0);
+            if(plotObj) plotObj.draw();
+            
+            if (slider && plotObj) {
+                slider.addEventListener('input', (e) => {
+                    const val = parseFloat(e.target.value);
+                    document.getElementById('step-K-display').textContent = val.toFixed(2);
+                    plotObj.update(val);
+                });
+            }
+        }
+
+        // Initialize Plot 3: Nyquist Plot
+        const nyquistCanvas = document.getElementById('nyquistCanvas');
+        if (nyquistCanvas && window.initNyquistPlot) {
+            const slider = document.querySelector('[data-slider="omega"]');
+            const plotObj = window.initNyquistPlot(nyquistCanvas.id);
+            if(plotObj) plotObj.draw();
+            
+            if (slider && plotObj) {
+                slider.addEventListener('input', (e) => {
+                    const val = parseFloat(e.target.value);
+                    document.getElementById('omega-display').textContent = val.toFixed(2);
+                    plotObj.update(val);
+                });
+            }
+        }
+    });
+</script>
+
+</body>
+</html>
